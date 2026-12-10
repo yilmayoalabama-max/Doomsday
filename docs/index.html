@@ -67,15 +67,7 @@ h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -0.03
 .pill:hover { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
 .meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
 
-h3 { margin-top: 44px; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
-.history { list-style: none; padding: 0; margin-top: 10px; text-align: left; }
-.history li { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.history .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
-.history .dot.open { background: var(--green); }
-.history .dot.closed { background: var(--gold); }
-.history small { color: var(--muted); margin-left: auto; }
-
-footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px 32px; }
+footer { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px 32px; }
 </style>
 </head>
 <body>
@@ -95,17 +87,14 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 20
 
   <div class="card" id="cinema"><h2>CinemaPlus</h2><p class="detail">Loading…</p></div>
 
-  <h3>History</h3>
-  <ul class="history" id="history"></ul>
 </main>
 
 <footer>
-  <span id="checked"></span> · Checks cinemastercard.az every 5 minutes · Unofficial fan tracker
+  <span id="checked"></span>
 </footer>
 
 <script>
 const LABELS = { open:"Presales are open", closed:"Presales not open yet", maybe:"Page changed — check the site", error:"Couldn't reach the site" };
-const SHORT  = { open:"Open", closed:"Not yet", maybe:"Check site", error:"Couldn't check" };
 const RELEASE = new Date("2026-12-17T00:00:00+04:00"); // Baku time
 let lastAnyOpen = null, alerts = false;
 
@@ -159,10 +148,6 @@ function render(d) {
   document.getElementById("notify").onclick = enableAlerts;
 
   document.getElementById("checked").textContent = "Last checked " + ago(d.checkedAt);
-  document.getElementById("history").innerHTML = (d.history || []).slice(0, 10).map(h => `
-    <li><span class="dot ${esc(h.to)}"></span><b>${SHORT[h.to] ?? esc(h.to)}</b>
-      <small>${new Date(h.at).toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" })}</small></li>`).join("")
-    || "<li>No changes yet</li>";
 
   if (alerts && lastAnyOpen === false && d.anyOpen)
     new Notification("Avengers: Doomsday presales are open", { body: "Tickets are on sale at CinemaPlus." });
