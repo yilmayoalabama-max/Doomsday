@@ -11,20 +11,17 @@ Avengers: Doomsday presale tracker. Checks CinemaPlus (cinemastercard.az) every 
 - **Results:** each check is published as `status.json` on the `status` branch (one commit, overwritten each time).
 - **Website:** `docs/index.html` reads that file and refreshes every minute.
 
-## Setup (once)
-1. Make the repository **public** (Settings → General → Danger Zone → Change visibility). Public repos get
-   unlimited free Actions minutes and free GitHub Pages; a private repo on a free account runs out in days.
-2. Merge this branch into `main`.
-3. Settings → Actions → General → Workflow permissions → **Read and write**.
-4. Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
-5. Actions → **Check presales** → **Run workflow** to start the first run. After that it keeps itself going.
+## Setup
+Everything runs on its own once this is on `main` in a public repo: the checker starts automatically and
+keeps itself going. The only extras:
+- **Website (one click):** Settings → Pages → Deploy from a branch → `main`, folder `/docs` → Save.
+  It will be at https://yilmayoalabama-max.github.io/Doomsday/
 
 ## Phone notifications
-When presales open you get an urgent push notification; tapping it opens the CinemaPlus ticket page.
 1. Install the free **ntfy** app (App Store / Google Play). No account needed.
-2. In the app tap **+** and subscribe to your private topic name.
-3. Save the same name as a repository secret: Settings → Secrets and variables → Actions → New repository secret,
-   name `NTFY_TOPIC`. Secrets stay hidden even in a public repo.
-4. Actions → **Test phone notification** → **Run workflow**. Your phone should buzz within a few seconds.
+2. Tap **+** and subscribe to the topic in `config.json` (`ntfyTopic`).
 
-If ntfy can't be reached when presales open, the alert is retried every 5 minutes until it goes through.
+The first run sends a "Doomsday tracker is on" notification, so you know it works. When presales open you get an
+urgent alert; tapping it opens the CinemaPlus ticket page. If ntfy can't be reached, the alert is retried every
+5 minutes until it goes through. To keep the topic name private instead, save it as a repository secret called
+`NTFY_TOPIC` (it overrides `config.json`) and remove it from `config.json`.

@@ -14,5 +14,4 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TEST_PUSH: "1"
         run: |
-          if [ -z "$NTFY_TOPIC" ]; then echo "::error::Add the NTFY_TOPIC repository secret first"; exit 1; fi
           checker/loop.sh
