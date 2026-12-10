@@ -60,7 +60,6 @@ h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -0.03
 .pill:hover { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
 .meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
 
-footer { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px 32px; }
 </style>
 </head>
 <body>
@@ -73,9 +72,6 @@ footer { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13
 
 </main>
 
-<footer>
-  <span id="checked"></span>
-</footer>
 
 <script>
 const LABELS = { open:"Presales are open", closed:"Presales not open yet", maybe:"Page changed — check the site", error:"Couldn't reach the site" };
@@ -85,7 +81,7 @@ const NTFY_PAGE = "https://ntfy.sh/doomsday-i2cm25rpx9xfnk";
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ago = (iso) => {
   const s = Math.round((Date.now() - new Date(iso)) / 1000);
-  if (s < 60) return s + "s ago"; if (s < 3600) return Math.round(s/60) + " min ago";
+  if (s < 60) return "just now"; if (s < 3600) return Math.round(s/60) + " min ago";
   if (s < 86400) return Math.round(s/3600) + " h ago"; return Math.round(s/86400) + " d ago";
 };
 const fmtDate = (d) => { const [dd, mm, yy] = d.split("."); return new Date(yy, mm - 1, dd).toLocaleDateString(undefined, { day:"numeric", month:"short" }); };
@@ -116,9 +112,8 @@ function render(d) {
       <a class="pill${s.state === "open" ? " primary" : ""}" href="${esc(s.url)}" target="_blank" rel="noopener">${s.state === "open" ? "Buy tickets ↗" : "Open cinemastercard.az ↗"}</a>
       <a class="pill" href="${NTFY_PAGE}" target="_blank" rel="noopener">🔔 Get notifications</a>
     </div>
-    <p class="meta">Status since ${ago(s.since)}</p>`;
+    <p class="meta">Last checked ${ago(d.checkedAt)} · every 5 min</p>`;
 
-  document.getElementById("checked").textContent = "Last checked " + ago(d.checkedAt);
 
 }
 
