@@ -34,5 +34,6 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           [ -z "$NTFY_TOPIC" ] && exit 0
-          curl -s -H "Title: Presales are OPEN" -H "Priority: urgent" -H "Tags: tada,movie_camera" \
-            -d "Presales opened on: ${{ steps.check.outputs.opened }}" "https://ntfy.sh/$NTFY_TOPIC"
+          curl -s -H "Title: Doomsday presales are OPEN" -H "Priority: urgent" -H "Tags: tada,movie_camera" \
+            -H "Click: ${{ steps.check.outputs.url }}" \
+            -d "Tickets on sale at ${{ steps.check.outputs.opened }} for: ${{ steps.check.outputs.dates }}" "https://ntfy.sh/$NTFY_TOPIC"

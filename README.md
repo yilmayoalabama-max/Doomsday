@@ -2,8 +2,10 @@
 Presale tracker: checks movie ticket sites every 5 minutes and shows whether presales are open.
 
 ## How it works
-- `config.json` lists the movie and the ticket pages to watch. A page counts as **open** when it contains
-  one of the `openWhenContains` phrases and none of the `closedWhenContains` phrases.
+- `config.json` lists the movie and the pages to watch. It tracks *Avengers: Doomsday* on CinemaPlus
+  (cinemastercard.az). Presales count as **open** when the page lists real bookable sessions
+  (`data-session="…"` rows in the sessions table). It checks both the `/en/coming-soon/…` page and the
+  `/en/films/…` page, because the site moves a movie there once tickets are on sale.
 - `.github/workflows/check.yml` runs `checker/check.mjs` every 5 minutes on GitHub Actions and commits
   the result to `docs/status.json`.
 - `docs/index.html` is the website. It reads `status.json` and refreshes every minute.

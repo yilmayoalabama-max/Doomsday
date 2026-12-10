@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presale Tracker</title>
+<title>Doomsday Presale Tracker</title>
 <style>
   :root { --bg:#0e0f13; --card:#181a21; --line:#2a2d38; --text:#e9eaf0; --muted:#8b8fa3;
           --open:#22c55e; --closed:#ef4444; --maybe:#eab308; --error:#6b7280; }
@@ -24,6 +24,7 @@
   .pill { font-size:.75rem; font-weight:700; text-transform:uppercase; padding:4px 10px; border-radius:999px; color:#0e0f13; }
   a.btn { color:var(--text); text-decoration:none; border:1px solid var(--line); padding:6px 12px; border-radius:8px; font-size:.85rem; white-space:nowrap; }
   a.btn:hover { border-color:var(--muted); }
+  a.buy { display:inline-block; margin-top:16px; background:#fff; color:#14532d; font-weight:800; text-decoration:none; padding:12px 22px; border-radius:10px; }
   h2 { font-size:1rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:32px 0 12px; }
   .hist { font-size:.9rem; color:var(--muted); }
   .hist div { padding:6px 0; border-bottom:1px solid var(--line); }
@@ -36,7 +37,7 @@
 <main>
   <h1 id="movie">Presale Tracker</h1>
   <p class="sub" id="release">Loading…</p>
-  <div class="hero" id="hero"><div class="big">…</div><div class="meta" id="countdown"></div></div>
+  <div class="hero" id="hero"><div class="big">…</div><div class="meta" id="countdown"></div><div id="buy"></div></div>
   <div id="sites"></div>
   <div class="bar">
     <span id="checked"></span>
@@ -47,7 +48,7 @@
 </main>
 <script>
 const COLORS = { open:"var(--open)", closed:"var(--closed)", maybe:"var(--maybe)", error:"var(--error)" };
-const LABELS = { open:"Open", closed:"Not yet", maybe:"Maybe", error:"Couldn't check" };
+const LABELS = { open:"Open", closed:"Not yet", maybe:"Check site", error:"Couldn't check", missing:"Page gone" };
 let lastAnyOpen = null, alerts = false;
 
 const ago = (iso) => {
@@ -70,17 +71,27 @@ function render(d) {
   const firstOpen = Object.values(d.sites).map(s => s.firstOpenedAt).filter(Boolean).sort()[0];
   document.getElementById("countdown").textContent = d.anyOpen && firstOpen ? "First seen open " + ago(firstOpen) : "Checked every 5 minutes";
 
-  document.getElementById("sites").innerHTML = Object.entries(d.sites).map(([name, s]) => `
+  document.getElementById("sites").innerHTML = Object.entries(d.sites).map(([name, s]) => {
+    let detail;
+    if (s.state === "error") detail = "Couldn't reach the site" + (s.httpStatus ? " (HTTP " + s.httpStatus + ")" : "") + " — will retry";
+    else if (s.note) detail = esc(s.note);
+    else if (s.sessions != null) detail = s.sessions
+      ? `${s.sessions} sessions on sale · ${s.dates.map(esc).join(", ")}`
+      : "No sessions listed yet" + (s.closedMarker ? " (site marks it as no presale)" : "");
+    else detail = s.openHits?.length ? "Found: " + s.openHits.map(esc).join(", ") : "No ticket buttons found";
+    return `
     <div class="card">
       <span class="dot" style="background:${COLORS[s.state]}"></span>
       <div class="grow">
         <div class="name">${esc(name)}</div>
-        <div class="meta">${s.state === "error" ? "Site blocked or unreachable" + (s.httpStatus ? " (HTTP " + s.httpStatus + ")" : "")
-          : (s.openHits?.length ? "Found: " + s.openHits.map(esc).join(", ") : "No ticket buttons found")} · since ${ago(s.since)}</div>
+        <div class="meta">${detail} · since ${ago(s.since)}</div>
       </div>
       <span class="pill" style="background:${COLORS[s.state]}">${LABELS[s.state]}</span>
       <a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">Open ↗</a>
-    </div>`).join("");
+    </div>`; }).join("");
+  const openSite = Object.values(d.sites).find(s => s.state === "open");
+  document.getElementById("buy").innerHTML = openSite
+    ? `<a class="buy" href="${esc(openSite.url)}" target="_blank" rel="noopener">Buy tickets ↗</a>` : "";
 
   document.getElementById("checked").textContent = "Last checked " + ago(d.checkedAt);
   document.getElementById("history").innerHTML = (d.history || []).slice(0, 20).map(h =>

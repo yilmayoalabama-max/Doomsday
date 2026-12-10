@@ -1,24 +1,16 @@
 {
   "movie": "Avengers: Doomsday",
-  "releaseDate": "2026-12-18",
+  "releaseDate": "2026-12-17",
   "sites": [
     {
-      "name": "Fandango",
-      "url": "https://www.fandango.com/search?q=avengers%20doomsday&mode=all",
-      "openWhenContains": ["Buy Tickets", "Get Tickets", "Showtimes"],
-      "closedWhenContains": ["Coming Soon", "Notify Me"]
-    },
-    {
-      "name": "AMC Theatres",
-      "url": "https://www.amctheatres.com/movies/avengers-doomsday-76767",
-      "openWhenContains": ["Get Tickets", "Buy Tickets"],
-      "closedWhenContains": ["Coming Soon", "Get Notified"]
-    },
-    {
-      "name": "Regal",
-      "url": "https://www.regmovies.com/movies/avengers-doomsday",
-      "openWhenContains": ["Buy Tickets", "Showtimes"],
-      "closedWhenContains": ["Coming Soon"]
+      "name": "CinemaPlus (cinemastercard.az)",
+      "urls": [
+        "https://cinemastercard.az/en/coming-soon/avengers-doomsday/",
+        "https://cinemastercard.az/en/films/avengers-doomsday/"
+      ],
+      "openWhenHtmlMatches": "data-session=\"\\d+\"",
+      "datesFrom": "data-date=\"(\\d{2}\\.\\d{2}\\.\\d{4})\"",
+      "closedMarker": "id=\"nopresale\""
     }
   ]
 }

@@ -1,0 +1,42 @@
+{
+  "movie": "Avengers: Doomsday",
+  "releaseDate": "2026-12-17",
+  "checkedAt": "2026-12-10T19:44:51.434Z",
+  "anyOpen": false,
+  "sites": {
+    "CinemaPlus (cinemastercard.az)": {
+      "url": "https://cinemastercard.az/en/coming-soon/avengers-doomsday/",
+      "httpStatus": 200,
+      "state": "closed",
+      "sessions": 0,
+      "dates": [],
+      "closedMarker": true,
+      "pages": [
+        {
+          "url": "https://cinemastercard.az/en/coming-soon/avengers-doomsday/",
+          "httpStatus": 200,
+          "state": "closed",
+          "sessions": 0,
+          "dates": [],
+          "closedMarker": true
+        },
+        {
+          "url": "https://cinemastercard.az/en/films/avengers-doomsday/",
+          "httpStatus": 404,
+          "state": "missing"
+        }
+      ],
+      "checkedAt": "2026-12-10T19:44:51.434Z",
+      "since": "2026-12-10T19:44:51.434Z",
+      "firstOpenedAt": null
+    }
+  },
+  "history": [
+    {
+      "at": "2026-12-10T19:44:51.434Z",
+      "site": "CinemaPlus (cinemastercard.az)",
+      "from": null,
+      "to": "closed"
+    }
+  ]
+}
