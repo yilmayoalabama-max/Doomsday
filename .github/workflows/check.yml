@@ -18,7 +18,9 @@ permissions:
 
 concurrency:
   group: presale-check
-  cancel-in-progress: false
+  # a push with new checker code replaces the running checker right away;
+  # scheduled and chained runs wait their turn instead
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   check:
