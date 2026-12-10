@@ -79,7 +79,8 @@ footer { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13
 
 <script>
 const LABELS = { open:"Presales are open", closed:"Presales not open yet", maybe:"Page changed — check the site", error:"Couldn't reach the site" };
-let lastAnyOpen = null, alerts = false;
+// Browser/phone alerts come from ntfy.sh: the checker sends to this topic when presales open.
+const NTFY_PAGE = "https://ntfy.sh/doomsday-i2cm25rpx9xfnk";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ago = (iso) => {
@@ -113,25 +114,14 @@ function render(d) {
     ${chips}
     <div class="actions">
       <a class="pill${s.state === "open" ? " primary" : ""}" href="${esc(s.url)}" target="_blank" rel="noopener">${s.state === "open" ? "Buy tickets ↗" : "Open cinemastercard.az ↗"}</a>
-      <button class="pill" id="notify" type="button">${alerts ? "Alerts on" : "Alert me in this tab"}</button>
+      <a class="pill" href="${NTFY_PAGE}" target="_blank" rel="noopener">🔔 Get notifications</a>
     </div>
     <p class="meta">Status since ${ago(s.since)}</p>`;
-  document.getElementById("notify").onclick = enableAlerts;
 
   document.getElementById("checked").textContent = "Last checked " + ago(d.checkedAt);
 
-  if (alerts && lastAnyOpen === false && d.anyOpen)
-    new Notification("Avengers: Doomsday presales are open", { body: "Tickets are on sale at CinemaPlus." });
-  lastAnyOpen = d.anyOpen;
 }
 
-async function enableAlerts() {
-  if (!("Notification" in window)) return alert("Your browser doesn't support notifications.");
-  if (await Notification.requestPermission() === "granted") {
-    alerts = true;
-    document.getElementById("notify").textContent = "Alerts on (keep this tab open)";
-  }
-}
 
 // The checker publishes status.json to the repo's `status` branch every 5 minutes.
 const SOURCES = [
