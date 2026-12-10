@@ -28,10 +28,7 @@ body {
 a { color: inherit; }
 main { max-width: 640px; margin: 0 auto; padding: 56px 20px 40px; text-align: center; }
 
-.kicker { font-size: 13px; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
 h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; margin: 6px 0 4px; }
-.underline { width: 120px; height: 6px; border-radius: 6px; background: var(--gold); margin: 14px auto 0; }
-.release { color: var(--muted); margin-top: 16px; }
 
 .status {
   display: inline-block;
@@ -46,10 +43,6 @@ h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -0.03
 .status.open { background: var(--green); border-color: var(--green); color: var(--on-green); }
 .status.error, .status.maybe { border-color: var(--line); color: var(--muted); }
 
-.countdown { display: flex; justify-content: center; gap: 10px; margin-top: 28px; }
-.unit { min-width: 72px; padding: 12px 6px 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.unit b { display: block; font-size: 28px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.unit span { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
 
 .card { margin-top: 40px; padding: 28px 24px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
 .card h2 { font-size: 22px; font-weight: 800; }
@@ -72,18 +65,9 @@ footer { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13
 </head>
 <body>
 <main>
-  <p class="kicker">Avengers</p>
   <h1>Doomsday</h1>
-  <div class="underline"></div>
-  <p class="release" id="release"></p>
 
   <div class="status" id="status">Checking…</div>
-
-  <div class="countdown" aria-label="Time until release">
-    <div class="unit"><b id="cd-d">–</b><span>Days</span></div>
-    <div class="unit"><b id="cd-h">–</b><span>Hours</span></div>
-    <div class="unit"><b id="cd-m">–</b><span>Min</span></div>
-  </div>
 
   <div class="card" id="cinema"><h2>CinemaPlus</h2><p class="detail">Loading…</p></div>
 
@@ -95,7 +79,6 @@ footer { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13
 
 <script>
 const LABELS = { open:"Presales are open", closed:"Presales not open yet", maybe:"Page changed — check the site", error:"Couldn't reach the site" };
-const RELEASE = new Date("2026-12-17T00:00:00+04:00"); // Baku time
 let lastAnyOpen = null, alerts = false;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -106,19 +89,7 @@ const ago = (iso) => {
 };
 const fmtDate = (d) => { const [dd, mm, yy] = d.split("."); return new Date(yy, mm - 1, dd).toLocaleDateString(undefined, { day:"numeric", month:"short" }); };
 
-document.getElementById("release").textContent =
-  "In cinemas " + RELEASE.toLocaleDateString(undefined, { day:"numeric", month:"long", year:"numeric", timeZone:"Asia/Baku" });
 
-function tick() {
-  let ms = Math.max(0, RELEASE - Date.now());
-  const d = Math.floor(ms / 864e5); ms -= d * 864e5;
-  const h = Math.floor(ms / 36e5);  ms -= h * 36e5;
-  const m = Math.floor(ms / 6e4);
-  document.getElementById("cd-d").textContent = d;
-  document.getElementById("cd-h").textContent = String(h).padStart(2, "0");
-  document.getElementById("cd-m").textContent = String(m).padStart(2, "0");
-}
-tick(); setInterval(tick, 30000);
 
 function render(d) {
   const s = Object.values(d.sites)[0];
