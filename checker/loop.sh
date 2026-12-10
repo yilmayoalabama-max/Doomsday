@@ -14,9 +14,7 @@ NTFY_TOPIC=${NTFY_TOPIC:-$(node -p 'require("./config.json").ntfyTopic || ""' 2>
 publish() {
   local dir; dir=$(mktemp -d)
   cp "$STATUS_FILE" "$dir/status.json"
-  # keeps Vercel from deploying this branch every 5 minutes
-  echo '{ "git": { "deploymentEnabled": false } }' > "$dir/vercel.json"
-  ( cd "$dir" && git init -q -b status && git add status.json vercel.json \
+  ( cd "$dir" && git init -q -b status && git add status.json \
     && git -c user.name=presale-bot -c user.email=presale-bot@users.noreply.github.com \
          commit -q -m "Status $(date -u +%Y-%m-%dT%H:%M:%SZ)" )
   for i in 1 2 3; do

@@ -14,9 +14,8 @@ Avengers: Doomsday presale tracker. Checks CinemaPlus (cinemastercard.az) every 
 ## Setup
 Everything runs on its own once this is on `main` in a public repo: the checker starts automatically and
 keeps itself going. The only extras:
-- **Website on Vercel:** vercel.com → Add New → Project → import this repo → Deploy. `vercel.json` already
-  sets everything (serves `docs/`, no build) and stops the `status` branch from deploying every 5 minutes.
-  (GitHub Pages works too: Settings → Pages → `main`, folder `/docs`.)
+- **Website (one click):** Settings → Pages → Deploy from a branch → `main`, folder `/docs` → Save.
+  It will be at https://yilmayoalabama-max.github.io/Doomsday/
 
 ## Phone notifications
 1. Install the free **ntfy** app (App Store / Google Play). No account needed.

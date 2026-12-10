@@ -1,5 +1,0 @@
-{
-  "buildCommand": "",
-  "outputDirectory": "docs",
-  "git": { "deploymentEnabled": { "status": false } }
-}
