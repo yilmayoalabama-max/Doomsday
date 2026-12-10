@@ -49,6 +49,7 @@ h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -0.03
 .card .detail { color: var(--muted); margin-top: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
 .chip { padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--green); border: 1px solid var(--green); }
+.meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
 .pill {
   display: inline-flex; align-items: center; justify-content: center;
@@ -106,6 +107,7 @@ function render(d) {
       <a class="pill${s.state === "open" ? " primary" : ""}" href="${esc(s.url)}" target="_blank" rel="noopener">${s.state === "open" ? "Buy tickets ↗" : "Open cinemastercard.az ↗"}</a>
       <a class="pill" href="${NTFY_PAGE}" target="_blank" rel="noopener">🔔 Get notifications</a>
     </div>
+    <p class="meta">Checks every 5 mins · Last update ${new Date(d.checkedAt).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" })}</p>
   `;
 
 
