@@ -1,12 +1,17 @@
 name: Check presales
 
+# One run checks cinemastercard.az every 5 minutes for about 5 h 45 min,
+# then starts the next run itself. The hourly schedule is only a safety net
+# that restarts the chain if it ever stops (GitHub's own scheduler is too
+# unreliable to use for the 5-minute checks directly).
 on:
   schedule:
-    - cron: "*/5 * * * *"   # every 5 minutes (GitHub's minimum; runs can be delayed)
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write   # push status.json to the `status` branch
+  actions: write    # start the next run
 
 concurrency:
   group: presale-check
@@ -15,25 +20,23 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 358
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - id: check
-        run: node checker/check.mjs
-      - name: Commit status
+      - name: Load the last status
         run: |
-          git config user.name "presale-bot"
-          git config user.email "presale-bot@users.noreply.github.com"
-          git add docs/status.json
-          git diff --cached --quiet || (git commit -m "Update presale status" && git pull --rebase && git push)
-      - name: Phone notification (optional, set NTFY_TOPIC secret)
-        if: steps.check.outputs.opened != ''
+          git fetch -q origin status && git show FETCH_HEAD:status.json > status.json \
+            || echo "No earlier status yet"
+      - name: Check every 5 minutes
         env:
+          GH_TOKEN: ${{ github.token }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: |
-          [ -z "$NTFY_TOPIC" ] && exit 0
-          curl -s -H "Title: Doomsday presales are OPEN" -H "Priority: urgent" -H "Tags: tada,movie_camera" \
-            -H "Click: ${{ steps.check.outputs.url }}" \
-            -d "Tickets on sale at ${{ steps.check.outputs.opened }} for: ${{ steps.check.outputs.dates }}" "https://ntfy.sh/$NTFY_TOPIC"
+        run: checker/loop.sh
+      - name: Start the next run
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run check.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"

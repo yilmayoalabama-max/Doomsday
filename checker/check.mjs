@@ -8,10 +8,11 @@
 //   datesFrom               regex with one capture group, used to list session dates
 //   closedMarker            text in the HTML that the site shows while presale is closed (informational)
 import { readFile, writeFile, appendFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
 const config = JSON.parse(await readFile(new URL("config.json", root), "utf8"));
-const statusUrl = new URL("docs/status.json", root);
+const statusUrl = process.env.STATUS_FILE ? pathToFileURL(process.env.STATUS_FILE) : new URL("status.json", root);
 
 let previous = { sites: {}, history: [] };
 try { previous = JSON.parse(await readFile(statusUrl, "utf8")); } catch {}

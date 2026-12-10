@@ -1,21 +1,22 @@
 # Doomsday
-Avengers: Doomsday presale tracker: checks CinemaPlus (cinemastercard.az) every 5 minutes and shows whether presales are open.
+Avengers: Doomsday presale tracker. Checks CinemaPlus (cinemastercard.az) every 5 minutes and shows whether presales are open.
 
 ## How it works
-- `config.json` holds the Doomsday page addresses on cinemastercard.az. Presales count as **open** when the page lists real bookable sessions
-  (`data-session="…"` rows in the sessions table). It checks both the `/en/coming-soon/…` page and the
-  `/en/films/…` page, because the site moves a movie there once tickets are on sale.
-- `.github/workflows/check.yml` runs `checker/check.mjs` every 5 minutes on GitHub Actions and commits
-  the result to `docs/status.json`.
-- `docs/index.html` is the website. It reads `status.json` and refreshes every minute.
+- **The check:** `checker/check.mjs` loads the Doomsday page on cinemastercard.az (both `/en/coming-soon/…` and
+  `/en/films/…`, since the site moves a movie there once tickets are on sale). Presales count as **open** when the
+  page lists bookable sessions (`data-session="…"` rows).
+- **Every 5 minutes:** `.github/workflows/check.yml` runs `checker/loop.sh`, which checks on the clock
+  (:00, :05, :10 …) for about 5 h 45 min and then starts the next run itself. An hourly schedule restarts it if
+  the chain ever stops.
+- **Results:** each check is published as `status.json` on the `status` branch (one commit, overwritten each time).
+- **Website:** `docs/index.html` reads that file and refreshes every minute.
 
-## Setup
-1. **Turn on the website:** Settings → Pages → Source: *Deploy from a branch* → branch `main`, folder `/docs`.
-2. **Allow the bot to save results:** Settings → Actions → General → Workflow permissions → *Read and write*.
-3. **Run it once:** Actions → *Check presales* → *Run workflow*.
-4. **(Optional) Phone alerts:** install the free [ntfy](https://ntfy.sh) app, subscribe to a hard-to-guess
-   topic name, and add that name as a repository secret called `NTFY_TOPIC`.
-
-## Notes
-- GitHub runs scheduled jobs on a best-effort basis, so checks can sometimes be several minutes late.
-- If the site can't be reached, it shows "Couldn't check" and tries again on the next run.
+## Setup (once)
+1. Make the repository **public** (Settings → General → Danger Zone → Change visibility). Public repos get
+   unlimited free Actions minutes and free GitHub Pages; a private repo on a free account runs out in days.
+2. Merge this branch into `main`.
+3. Settings → Actions → General → Workflow permissions → **Read and write**.
+4. Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
+5. Actions → **Check presales** → **Run workflow** to start the first run. After that it keeps itself going.
+6. (Optional) Phone alerts: install [ntfy](https://ntfy.sh), subscribe to a hard-to-guess topic name, and save that
+   name as a repository secret called `NTFY_TOPIC`.

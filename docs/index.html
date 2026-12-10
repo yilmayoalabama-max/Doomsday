@@ -133,13 +133,22 @@ async function enableAlerts() {
   }
 }
 
+// The checker publishes status.json to the repo's `status` branch every 5 minutes.
+const SOURCES = [
+  ["https://api.github.com/repos/yilmayoalabama-max/Doomsday/contents/status.json?ref=status",
+   { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-cache" }],
+  ["https://raw.githubusercontent.com/yilmayoalabama-max/Doomsday/status/status.json", { cache: "no-store" }],
+  ["status.json", { cache: "no-store" }],   // local preview
+];
 async function load() {
-  try {
-    const r = await fetch("status.json?t=" + Date.now(), { cache: "no-store" });
-    render(await r.json());
-  } catch {
-    document.getElementById("status").textContent = "Waiting for the first check";
+  for (const [url, opts] of SOURCES) {
+    try {
+      const r = await fetch(url, opts);
+      if (!r.ok) continue;
+      return render(await r.json());
+    } catch {}
   }
+  document.getElementById("status").textContent = "Waiting for the first check";
 }
 
 load();
