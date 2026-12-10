@@ -1,9 +1,8 @@
 # Doomsday
-Presale tracker: checks movie ticket sites every 5 minutes and shows whether presales are open.
+Avengers: Doomsday presale tracker: checks CinemaPlus (cinemastercard.az) every 5 minutes and shows whether presales are open.
 
 ## How it works
-- `config.json` lists the movie and the pages to watch. It tracks *Avengers: Doomsday* on CinemaPlus
-  (cinemastercard.az). Presales count as **open** when the page lists real bookable sessions
+- `config.json` holds the Doomsday page addresses on cinemastercard.az. Presales count as **open** when the page lists real bookable sessions
   (`data-session="…"` rows in the sessions table). It checks both the `/en/coming-soon/…` page and the
   `/en/films/…` page, because the site moves a movie there once tickets are on sale.
 - `.github/workflows/check.yml` runs `checker/check.mjs` every 5 minutes on GitHub Actions and commits
@@ -19,5 +18,4 @@ Presale tracker: checks movie ticket sites every 5 minutes and shows whether pre
 
 ## Notes
 - GitHub runs scheduled jobs on a best-effort basis, so checks can sometimes be several minutes late.
-- Some ticket sites block automated requests. Those show as "Couldn't check". You can swap in another URL.
-- To track a different movie, edit `config.json`.
+- If the site can't be reached, it shows "Couldn't check" and tries again on the next run.

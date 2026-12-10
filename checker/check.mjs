@@ -1,4 +1,4 @@
-// Checks each configured ticket page and decides whether presales are open.
+// Checks the Avengers: Doomsday page on cinemastercard.az and decides whether presales are open.
 // Writes docs/status.json. Sets workflow output "opened=<names>" when a site
 // flips to open, so the workflow can send a phone notification.
 //
@@ -7,12 +7,10 @@
 //   openWhenHtmlMatches     regex on the raw HTML; each match is one bookable session
 //   datesFrom               regex with one capture group, used to list session dates
 //   closedMarker            text in the HTML that the site shows while presale is closed (informational)
-//   openWhenContains        visible-text phrases meaning open (simple mode)
-//   closedWhenContains      visible-text phrases meaning closed (simple mode)
 import { readFile, writeFile, appendFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
-const config = JSON.parse(await readFile(new URL(process.env.CONFIG || "config.json", root), "utf8"));
+const config = JSON.parse(await readFile(new URL("config.json", root), "utf8"));
 const statusUrl = new URL("docs/status.json", root);
 
 let previous = { sites: {}, history: [] };
@@ -38,25 +36,15 @@ async function fetchPage(url) {
 
 function judge(site, page) {
   const html = page.html;
-  if (site.openWhenHtmlMatches) {
-    const sessions = html.match(new RegExp(site.openWhenHtmlMatches, "g")) || [];
-    const dates = site.datesFrom
-      ? [...new Set([...html.matchAll(new RegExp(site.datesFrom, "g"))].map((m) => m[1]))]
-          .sort((a, b) => a.split(".").reverse().join("").localeCompare(b.split(".").reverse().join("")))
-      : [];
-    const closedMarker = site.closedMarker ? html.includes(site.closedMarker) : false;
-    return { state: sessions.length ? "open" : "closed", sessions: sessions.length, dates, closedMarker };
-  }
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
-                   .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").toLowerCase();
-  const has = (list = []) => list.filter((p) => text.includes(p.toLowerCase()));
-  const openHits = has(site.openWhenContains), closedHits = has(site.closedWhenContains);
-  const state = openHits.length && !closedHits.length ? "open" : openHits.length ? "maybe" : "closed";
-  return { state, openHits, closedHits };
+  const sessions = html.match(new RegExp(site.openWhenHtmlMatches, "g")) || [];
+  const dates = [...new Set([...html.matchAll(new RegExp(site.datesFrom, "g"))].map((m) => m[1]))]
+    .sort((a, b) => a.split(".").reverse().join("").localeCompare(b.split(".").reverse().join("")));
+  const closedMarker = html.includes(site.closedMarker);
+  return { state: sessions.length ? "open" : "closed", sessions: sessions.length, dates, closedMarker };
 }
 
 async function check(site) {
-  const urls = site.urls || [site.url];
+  const urls = site.urls;
   const pages = [];
   for (const url of urls) {
     try {
@@ -68,7 +56,7 @@ async function check(site) {
     }
   }
   const open = pages.find((p) => p.state === "open");
-  const best = open || pages.find((p) => p.state === "maybe") || pages.find((p) => p.state === "closed");
+  const best = open || pages.find((p) => p.state === "closed");
   if (best) return { ...best, pages };
   // Every page is missing or failed.
   return { state: pages.every((p) => p.state === "missing") ? "maybe" : "error", url: urls[0], pages,
@@ -91,7 +79,7 @@ for (const site of config.sites) {
   };
   if (r.state === "open" && prev?.state !== "open") opened.push(site.name);
   if (changed) history = [{ at: now, site: site.name, from: prev?.state ?? null, to: r.state }, ...history].slice(0, 100);
-  console.log(`${site.name}: ${r.state}` + (r.sessions != null ? ` (${r.sessions} sessions${r.dates?.length ? ", " + r.dates.join(" ") : ""})` : "")
+  console.log(`${site.name}: ${r.state}` + (r.sessions != null ? ` (${r.sessions} sessions${r.dates.length ? ", " + r.dates.join(" ") : ""})` : "")
     + " | " + r.pages.map((p) => `${p.url} → ${p.httpStatus ?? p.error} ${p.state}`).join(" | "));
 }
 

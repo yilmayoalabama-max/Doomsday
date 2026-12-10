@@ -1,7 +1,7 @@
 {
   "movie": "Avengers: Doomsday",
   "releaseDate": "2026-12-17",
-  "checkedAt": "2026-12-10T19:44:51.434Z",
+  "checkedAt": "2026-12-10T19:45:52.719Z",
   "anyOpen": false,
   "sites": {
     "CinemaPlus (cinemastercard.az)": {
@@ -26,14 +26,14 @@
           "state": "missing"
         }
       ],
-      "checkedAt": "2026-12-10T19:44:51.434Z",
-      "since": "2026-12-10T19:44:51.434Z",
+      "checkedAt": "2026-12-10T19:45:52.719Z",
+      "since": "2026-12-10T19:45:52.719Z",
       "firstOpenedAt": null
     }
   },
   "history": [
     {
-      "at": "2026-12-10T19:44:51.434Z",
+      "at": "2026-12-10T19:45:52.719Z",
       "site": "CinemaPlus (cinemastercard.az)",
       "from": null,
       "to": "closed"
