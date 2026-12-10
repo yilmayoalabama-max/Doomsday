@@ -1,0 +1,38 @@
+name: Check presales
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # every 5 minutes (GitHub's minimum; runs can be delayed)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: presale-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: check
+        run: node checker/check.mjs
+      - name: Commit status
+        run: |
+          git config user.name "presale-bot"
+          git config user.email "presale-bot@users.noreply.github.com"
+          git add docs/status.json
+          git diff --cached --quiet || (git commit -m "Update presale status" && git pull --rebase && git push)
+      - name: Phone notification (optional, set NTFY_TOPIC secret)
+        if: steps.check.outputs.opened != ''
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          [ -z "$NTFY_TOPIC" ] && exit 0
+          curl -s -H "Title: Presales are OPEN" -H "Priority: urgent" -H "Tags: tada,movie_camera" \
+            -d "Presales opened on: ${{ steps.check.outputs.opened }}" "https://ntfy.sh/$NTFY_TOPIC"
