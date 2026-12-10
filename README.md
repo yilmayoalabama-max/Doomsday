@@ -18,5 +18,13 @@ Avengers: Doomsday presale tracker. Checks CinemaPlus (cinemastercard.az) every 
 3. Settings → Actions → General → Workflow permissions → **Read and write**.
 4. Settings → Pages → Deploy from a branch → `main`, folder `/docs`.
 5. Actions → **Check presales** → **Run workflow** to start the first run. After that it keeps itself going.
-6. (Optional) Phone alerts: install [ntfy](https://ntfy.sh), subscribe to a hard-to-guess topic name, and save that
-   name as a repository secret called `NTFY_TOPIC`.
+
+## Phone notifications
+When presales open you get an urgent push notification; tapping it opens the CinemaPlus ticket page.
+1. Install the free **ntfy** app (App Store / Google Play). No account needed.
+2. In the app tap **+** and subscribe to your private topic name.
+3. Save the same name as a repository secret: Settings → Secrets and variables → Actions → New repository secret,
+   name `NTFY_TOPIC`. Secrets stay hidden even in a public repo.
+4. Actions → **Test phone notification** → **Run workflow**. Your phone should buzz within a few seconds.
+
+If ntfy can't be reached when presales open, the alert is retried every 5 minutes until it goes through.

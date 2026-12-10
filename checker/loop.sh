@@ -6,7 +6,7 @@
 set -u
 INTERVAL=${INTERVAL:-300}
 END=$(( $(date +%s) + ${LOOP_SECONDS:-20700} ))
-REMOTE=${STATUS_REMOTE:-"https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"}
+REMOTE=${STATUS_REMOTE:-"https://x-access-token:${GH_TOKEN:-}@github.com/${GITHUB_REPOSITORY:-}.git"}
 export STATUS_FILE=${STATUS_FILE:-$PWD/status.json}
 
 publish() {
@@ -22,16 +22,35 @@ publish() {
   rm -rf "$dir"
 }
 
+send_push() { # title, message, click-url
+  [ -n "${NTFY_TOPIC:-}" ] || { echo "::warning::NTFY_TOPIC secret is not set, so no phone notification was sent"; return 0; }
+  for i in 1 2 3 4 5; do
+    curl -fsS --max-time 20 -H "Title: $1" -H "Priority: urgent" -H "Tags: rotating_light,movie_camera" \
+      -H "Click: $3" -d "$2" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null && { echo "Phone notification sent"; return 0; }
+    echo "notification failed, retrying ($i)"; sleep $(( i * 10 ))
+  done
+  echo "::error::Could not send the phone notification"
+  return 1
+}
+
 notify() {
   local out=$1
   grep -q '^opened=' "$out" || return 0
-  [ -n "${NTFY_TOPIC:-}" ] || return 0
   local url dates
   url=$(sed -n 's/^url=//p' "$out"); dates=$(sed -n 's/^dates=//p' "$out")
-  curl -s -H "Title: Doomsday presales are OPEN" -H "Priority: urgent" -H "Tags: tada,movie_camera" \
-    -H "Click: $url" -d "Tickets on sale at CinemaPlus for: $dates" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null \
-    && echo "Phone notification sent"
+  PENDING_PUSH=("Doomsday presales are OPEN" "Tickets are on sale at CinemaPlus for: $dates. Tap to buy." "$url")
 }
+
+[ -n "${NTFY_TOPIC:-}" ] || echo "::warning::NTFY_TOPIC secret is not set, so phone notifications are off"
+
+if [ -n "${TEST_PUSH:-}" ]; then
+  send_push "Doomsday tracker: test" "Phone notifications work. You'll get one like this the moment presales open." \
+    "https://cinemastercard.az/en/coming-soon/avengers-doomsday/"
+  exit $?
+fi
+
+# An alert that could not be sent yet is retried every round until it goes through.
+PENDING_PUSH=()
 
 while :; do
   echo "== $(date -u +%H:%M:%S) UTC"
@@ -39,6 +58,7 @@ while :; do
   GITHUB_OUTPUT=$out node checker/check.mjs || echo "check failed, will retry next round"
   [ -f "$STATUS_FILE" ] && publish
   notify "$out"; rm -f "$out"
+  if [ ${#PENDING_PUSH[@]} -gt 0 ] && send_push "${PENDING_PUSH[@]}"; then PENDING_PUSH=(); fi
 
   now=$(date +%s)
   next=$(( (now / INTERVAL + 1) * INTERVAL ))
