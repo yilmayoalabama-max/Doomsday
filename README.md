@@ -12,16 +12,21 @@ Avengers: Doomsday presale tracker. Checks CinemaPlus (cinemastercard.az) every 
 - **Website:** `docs/index.html` reads that file and refreshes every minute.
 
 ## Setup
-Everything runs on its own once this is on `main` in a public repo: the checker starts automatically and
-keeps itself going. The only extras:
-- **Website (one click):** Settings → Pages → Deploy from a branch → `main`, folder `/docs` → Save.
-  It will be at https://yilmayoalabama-max.github.io/Doomsday/
+The checker starts automatically on `main` in a public repo and keeps itself going. Once:
+1. **Website:** Settings → Pages → Deploy from a branch → `main`, folder `/docs` → Save.
+   It will be at https://yilmayoalabama-max.github.io/Doomsday/
+2. **Notification key:** Settings → Secrets and variables → Actions → New repository secret named
+   `VAPID_PRIVATE_KEY` (the private half of the key pair whose public half is in `config.json`).
 
-## Phone notifications
-1. Install the free **ntfy** app (App Store / Google Play). No account needed.
-2. Tap **+** and subscribe to the topic in `config.json` (`ntfyTopic`).
+## Notifications
+Push notifications come from the website itself, like an app's.
+- **Computer / Android:** open the website, tap **Turn on notifications**, allow, then tap **Finish on GitHub** and
+  **Create**. A "Notifications are on" notification confirms it within a minute.
+- **iPhone / iPad:** Apple only allows notifications for sites on the Home Screen. In Safari tap Share →
+  **Add to Home Screen**, open **Doomsday** from the Home Screen, then do the steps above.
 
-The first run sends a "Doomsday tracker is on" notification, so you know it works. When presales open you get an
-urgent alert; tapping it opens the CinemaPlus ticket page. If ntfy can't be reached, the alert is retried every
-5 minutes until it goes through. To keep the topic name private instead, save it as a repository secret called
-`NTFY_TOPIC` (it overrides `config.json`) and remove it from `config.json`.
+How it works: turning notifications on subscribes the browser and opens a prefilled GitHub issue titled
+"Push subscription" (that's how the device is registered without a server). `register-device.yml` sends the
+confirmation and closes the issue. When presales open, `checker/push.mjs` pushes to every registered device;
+failed pushes are retried every 5 minutes until they go through. Devices that unsubscribe are labelled `expired`
+and skipped. **Test notification** in the Actions tab sends a test to all devices.

@@ -1,0 +1,25 @@
+name: Register device for notifications
+
+# The website opens a prefilled "Push subscription" issue when someone turns on
+# notifications. This confirms the device with a notification and closes the issue.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  register:
+    if: startsWith(github.event.issue.title, 'Push subscription')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: node checker/push.mjs register ${{ github.event.issue.number }}

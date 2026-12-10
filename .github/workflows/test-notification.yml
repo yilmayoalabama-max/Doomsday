@@ -1,17 +1,25 @@
-name: Test phone notification
+name: Test notification
 
-# Run this from the Actions tab to check that your phone receives alerts.
+# Run this from the Actions tab to send a test notification to every device
+# that has turned on notifications on the website.
 on:
   workflow_dispatch:
+
+permissions:
+  issues: write
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
       - name: Send a test notification
         env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GH_TOKEN: ${{ github.token }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           TEST_PUSH: "1"
-        run: |
-          checker/loop.sh
+        run: checker/loop.sh

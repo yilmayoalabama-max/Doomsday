@@ -1,7 +1,10 @@
 {
   "movie": "Avengers: Doomsday",
   "releaseDate": "2026-12-17",
-  "ntfyTopic": "doomsday-i2cm25rpx9xfnk",
+  "push": {
+    "publicKey": "BELXquGwGDc1MCMr2n572CKrEL9pfZwrXoIbAXJYfPwVM8ft2cp9l5EqM85em_lMxmIYdWpI5nty5fPPxdkfXEU",
+    "contact": "https://github.com/yilmayoalabama-max/Doomsday"
+  },
   "sites": [
     {
       "name": "CinemaPlus (cinemastercard.az)",

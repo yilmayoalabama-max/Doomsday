@@ -6,6 +6,12 @@
 <title>Doomsday Presale Tracker</title>
 <meta name="theme-color" content="#0b1510">
 <meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Doomsday">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 /* Colours from Doctor Doom: emerald green, mask steel, armour gold, on green-black. */
 :root {
@@ -59,6 +65,12 @@ h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -0.03
 }
 .pill.primary { background: var(--green); color: var(--on-green); border-color: var(--green); }
 .pill:hover { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+.pill.on { border-color: var(--green); color: var(--green); }
+.help { margin-top: 16px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); text-align: left; color: var(--muted); }
+.help b { color: var(--text); }
+.help ol { margin: 8px 0 0; padding-left: 20px; }
+.help .pill { margin-top: 12px; }
+.help[hidden] { display: none; }
 
 </style>
 </head>
@@ -68,15 +80,21 @@ h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -0.03
 
   <div class="status" id="status">Checking…</div>
 
-  <div class="card" id="cinema"><h2>CinemaPlus</h2><p class="detail">Loading…</p></div>
+  <div class="card">
+    <div id="cinema"><h2>CinemaPlus</h2><p class="detail">Loading…</p></div>
+    <div class="actions">
+      <a class="pill" id="site" href="https://cinemastercard.az/en/coming-soon/avengers-doomsday/" target="_blank" rel="noopener">Open cinemastercard.az ↗</a>
+      <button class="pill" id="notify" type="button">🔔 Turn on notifications</button>
+    </div>
+    <div class="help" id="help" hidden></div>
+    <p class="meta" id="meta"></p>
+  </div>
 
 </main>
 
 
 <script>
 const LABELS = { open:"Presales are open", closed:"Presales not open yet", maybe:"Page changed — check the site", error:"Couldn't reach the site" };
-// Browser/phone alerts come from ntfy.sh: the checker sends to this topic when presales open.
-const NTFY_PAGE = "https://ntfy.sh/doomsday-i2cm25rpx9xfnk";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmtDate = (d) => { const [dd, mm, yy] = d.split("."); return new Date(yy, mm - 1, dd).toLocaleDateString(undefined, { day:"numeric", month:"short" }); };
@@ -102,17 +120,14 @@ function render(d) {
   document.getElementById("cinema").innerHTML = `
     <h2>CinemaPlus</h2>
     <p class="detail">${detail}</p>
-    ${chips}
-    <div class="actions">
-      <a class="pill${s.state === "open" ? " primary" : ""}" href="${esc(s.url)}" target="_blank" rel="noopener">${s.state === "open" ? "Buy tickets ↗" : "Open cinemastercard.az ↗"}</a>
-      <a class="pill" href="${NTFY_PAGE}" target="_blank" rel="noopener">🔔 Get notifications</a>
-    </div>
-    <p class="meta">Checks every 5 mins · Last update ${new Date(d.checkedAt).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" })}</p>
-  `;
-
-
+    ${chips}`;
+  const site = document.getElementById("site");
+  site.href = s.url;
+  site.className = "pill" + (s.state === "open" ? " primary" : "");
+  site.textContent = s.state === "open" ? "Buy tickets ↗" : "Open cinemastercard.az ↗";
+  document.getElementById("meta").textContent =
+    "Checks every 5 mins · Last update " + new Date(d.checkedAt).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
 }
-
 
 // The checker publishes status.json to the repo's `status` branch every 5 minutes.
 const SOURCES = [
@@ -134,6 +149,72 @@ async function load() {
 
 load();
 setInterval(load, 60000);
+
+/* ---------- Push notifications ----------
+   Turning them on subscribes this browser and opens a prefilled GitHub issue
+   holding the subscription. When it's created, a GitHub workflow sends a
+   confirmation, and the 5-minute checker pushes to it when presales open. */
+const VAPID_PUBLIC = "BELXquGwGDc1MCMr2n572CKrEL9pfZwrXoIbAXJYfPwVM8ft2cp9l5EqM85em_lMxmIYdWpI5nty5fPPxdkfXEU";
+const REPO = "yilmayoalabama-max/Doomsday";
+const btn = document.getElementById("notify"), help = document.getElementById("help");
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+
+function showHelp(html) { help.innerHTML = html; help.hidden = false; }
+function markOn() { btn.textContent = "🔔 Notifications on"; btn.classList.add("on"); }
+
+const b64ToBytes = (b64) => {
+  const s = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+};
+const deviceName = () => isIOS ? "iPhone/iPad" : /Android/.test(navigator.userAgent) ? "Android" : /Mac/.test(navigator.platform) ? "Mac" : /Win/.test(navigator.platform) ? "Windows" : "Computer";
+
+async function turnOn() {
+  if (!canPush) {
+    if (isIOS && !standalone) return showHelp(`<b>On iPhone, add this site to your Home Screen first</b> (Apple only allows notifications from home-screen apps):
+      <ol><li>In Safari, tap the <b>Share</b> button</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li>
+      <li>Open <b>Doomsday</b> from your Home Screen and tap <b>Turn on notifications</b> there</li></ol>`);
+    return showHelp("This browser can't receive notifications. Try Chrome, Edge, Firefox or Safari.");
+  }
+  btn.disabled = true; btn.textContent = "Turning on…";
+  try {
+    const reg = await navigator.serviceWorker.register("sw.js");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      btn.disabled = false; btn.textContent = "🔔 Turn on notifications";
+      return showHelp("Notifications are blocked for this site. Allow them in your browser or phone settings, then try again.");
+    }
+    await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription())
+      || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    const body = "Tap **Create** to finish turning on Doomsday presale notifications for this device.\n\n```json\n"
+      + JSON.stringify(sub) + "\n```";
+    const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent("Push subscription · " + deviceName())}&body=${encodeURIComponent(body)}`;
+    btn.disabled = false; btn.textContent = "🔔 Almost done…";
+    showHelp(`<b>Last step:</b> register this device. GitHub opens with everything filled in, just tap <b>Create</b>.
+      You'll get a “Notifications are on” notification within a minute.<br>
+      <a class="pill primary" id="finish" href="${url}" target="_blank" rel="noopener">Finish on GitHub ↗</a>`);
+    document.getElementById("finish").onclick = () => {
+      store.set("pushRegistered", sub.endpoint); markOn();
+      setTimeout(() => { help.hidden = true; }, 1500);
+    };
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "🔔 Turn on notifications";
+    showHelp("Couldn't turn on notifications here: " + esc(e.message || e));
+  }
+}
+btn.onclick = turnOn;
+
+// Already set up on this device?
+if (canPush && Notification.permission === "granted" && store.get("pushRegistered")) {
+  navigator.serviceWorker.getRegistration().then(async (reg) => {
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub && sub.endpoint === store.get("pushRegistered")) markOn();
+  }).catch(() => {});
+}
 </script>
 </body>
 </html>

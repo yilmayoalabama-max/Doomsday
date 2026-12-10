@@ -10,11 +10,12 @@ on:
   workflow_dispatch:
   push:            # start right away when the checker changes
     branches: [main]
-    paths: ["checker/**", "config.json", ".github/workflows/check.yml"]
+    paths: ["checker/**", "config.json", "package*.json", ".github/workflows/check.yml"]
 
 permissions:
   contents: write   # push status.json to the `status` branch
   actions: write    # start the next run
+  issues: write     # read registered devices, mark expired ones
 
 concurrency:
   group: presale-check
@@ -31,17 +32,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --no-audit --no-fund
       - name: Load the last status
         run: |
-          if git fetch -q origin status 2>/dev/null; then
-            git show FETCH_HEAD:status.json > status.json
-          else
-            echo "First run: no earlier status"; echo "FIRST_RUN=1" >> "$GITHUB_ENV"
-          fi
+          git fetch -q origin status 2>/dev/null && git show FETCH_HEAD:status.json > status.json \
+            || echo "First run: no earlier status"
       - name: Check every 5 minutes
         env:
           GH_TOKEN: ${{ github.token }}
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
         run: checker/loop.sh
       - name: Start the next run
         if: success() || failure()

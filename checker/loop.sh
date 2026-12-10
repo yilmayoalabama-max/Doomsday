@@ -2,14 +2,12 @@
 # Checks cinemastercard.az every 5 minutes, on the clock (:00, :05, :10 …),
 # for about 5 h 45 min, then exits so the workflow can start the next run.
 # After each check it publishes status.json to the `status` branch and, if
-# presales just opened, sends a phone notification (when NTFY_TOPIC is set).
+# presales just opened, sends a push notification to every registered device.
 set -u
 INTERVAL=${INTERVAL:-300}
 END=$(( $(date +%s) + ${LOOP_SECONDS:-20700} ))
 REMOTE=${STATUS_REMOTE:-"https://x-access-token:${GH_TOKEN:-}@github.com/${GITHUB_REPOSITORY:-}.git"}
 export STATUS_FILE=${STATUS_FILE:-$PWD/status.json}
-# Phone alerts go to the ntfy topic in config.json (a NTFY_TOPIC secret, if set, takes priority).
-NTFY_TOPIC=${NTFY_TOPIC:-$(node -p 'require("./config.json").ntfyTopic || ""' 2>/dev/null)}
 
 publish() {
   local dir; dir=$(mktemp -d)
@@ -25,13 +23,11 @@ publish() {
 }
 
 send_push() { # title, message, click-url
-  [ -n "${NTFY_TOPIC:-}" ] || { echo "::warning::No ntfy topic set, so no phone notification was sent"; return 0; }
   for i in 1 2 3 4 5; do
-    curl -fsS --max-time 20 -H "Title: $1" -H "Priority: urgent" -H "Tags: rotating_light,movie_camera" \
-      -H "Click: $3" -d "$2" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null && { echo "Phone notification sent"; return 0; }
-    echo "notification failed, retrying ($i)"; sleep $(( i * 10 ))
+    node checker/push.mjs send "$1" "$2" "$3" && return 0
+    echo "push failed, retrying ($i)"; sleep $(( i * 10 ))
   done
-  echo "::error::Could not send the phone notification"
+  echo "::error::Could not send the push notification"
   return 1
 }
 
@@ -43,10 +39,8 @@ notify() {
   PENDING_PUSH=("Doomsday presales are OPEN" "Tickets are on sale at CinemaPlus for: $dates. Tap to buy." "$url")
 }
 
-[ -n "${NTFY_TOPIC:-}" ] || echo "::warning::No ntfy topic set, so phone notifications are off"
-
 if [ -n "${TEST_PUSH:-}" ]; then
-  send_push "Doomsday tracker: test" "Phone notifications work. You'll get one like this the moment presales open." \
+  send_push "Doomsday tracker: test" "Notifications work. You'll get one like this the moment presales open." \
     "https://cinemastercard.az/en/coming-soon/avengers-doomsday/"
   exit $?
 fi
@@ -60,13 +54,6 @@ while :; do
   GITHUB_OUTPUT=$out node checker/check.mjs || echo "check failed, will retry next round"
   [ -f "$STATUS_FILE" ] && publish
   notify "$out"; rm -f "$out"
-  if [ -n "${FIRST_RUN:-}" ]; then
-    # one-time confirmation that the tracker and phone alerts work (skipped if presales are already open)
-    grep -q '"anyOpen": false' "$STATUS_FILE" 2>/dev/null && send_push "Doomsday tracker is on" \
-      "Checking CinemaPlus every 5 minutes. Presales are not open yet. You'll get an alert here the moment they open." \
-      "https://cinemastercard.az/en/coming-soon/avengers-doomsday/"
-    FIRST_RUN=
-  fi
   if [ ${#PENDING_PUSH[@]} -gt 0 ] && send_push "${PENDING_PUSH[@]}"; then PENDING_PUSH=(); fi
 
   now=$(date +%s)
