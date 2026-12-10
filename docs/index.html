@@ -2,121 +2,510 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Doomsday Presale Tracker</title>
+<meta name="theme-color" content="#0a1f12">
+<meta name="color-scheme" content="dark">
 <style>
-  :root { --bg:#0e0f13; --card:#181a21; --line:#2a2d38; --text:#e9eaf0; --muted:#8b8fa3;
-          --open:#22c55e; --closed:#ef4444; --maybe:#eab308; --error:#6b7280; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width:760px; margin:0 auto; padding:40px 20px 60px; }
-  h1 { margin:0 0 4px; font-size:2rem; letter-spacing:-.02em; }
-  .sub { color:var(--muted); margin:0 0 28px; }
-  .hero { border-radius:16px; padding:28px; text-align:center; margin-bottom:24px; border:1px solid var(--line); background:var(--card); }
-  .hero .big { font-size:2.4rem; font-weight:800; letter-spacing:-.02em; }
-  .hero.open { background:linear-gradient(135deg,#14532d,#166534); border-color:var(--open); }
-  .hero.closed .big { color:var(--closed); }
-  .card { display:flex; align-items:center; gap:14px; padding:16px 18px; background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:10px; }
-  .dot { width:12px; height:12px; border-radius:50%; flex:none; }
-  .name { font-weight:600; }
-  .meta { color:var(--muted); font-size:.85rem; }
-  .grow { flex:1; min-width:0; }
-  .pill { font-size:.75rem; font-weight:700; text-transform:uppercase; padding:4px 10px; border-radius:999px; color:#0e0f13; }
-  a.btn { color:var(--text); text-decoration:none; border:1px solid var(--line); padding:6px 12px; border-radius:8px; font-size:.85rem; white-space:nowrap; }
-  a.btn:hover { border-color:var(--muted); }
-  a.buy { display:inline-block; margin-top:16px; background:#fff; color:#14532d; font-weight:800; text-decoration:none; padding:12px 22px; border-radius:10px; }
-  h2 { font-size:1rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:32px 0 12px; }
-  .hist { font-size:.9rem; color:var(--muted); }
-  .hist div { padding:6px 0; border-bottom:1px solid var(--line); }
-  .bar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:.85rem; margin-top:20px; }
-  button { background:var(--card); color:var(--text); border:1px solid var(--line); padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; font-size:.85rem; }
-  button:hover { border-color:var(--muted); }
+/* ---------- Tokens ----------
+   Colours from the movie: Doctor Doom's emerald cloak, the steel of his
+   mask, and the gold of his armour clasps, over a green-black night.
+   Layout ideas from yilmayo.com: one big centred wordmark, soft colour
+   fading in from the top and bottom edges, a single bright line that
+   draws itself down the page, heavy tight headings and pill buttons. */
+:root {
+  --void: #050907;
+  --night: #0a1f12;          /* top edge: the cloak in shadow */
+  --ember-rgb: 60 46 12;     /* bottom edge: gold light, very dim */
+  --night-rgb: 10 31 18;
+
+  --doom: #2fd06a;           /* Doom green: fills, glows, "open" */
+  --doom-deep: #0f5a2c;
+  --doom-rgb: 47 208 106;
+  --on-doom: #03140a;
+
+  --gold: #e2b24f;           /* armour gold: accent line, "not yet", hover */
+  --gold-rgb: 226 178 79;
+  --on-gold: #1a1204;
+
+  --steel: #dfe6e3;          /* mask metal: text */
+  --steel-dim: #9aaba3;
+  --line: rgb(223 230 227 / 0.12);
+  --card: rgb(255 255 255 / 0.04);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --gutter: clamp(18px, 4vw, 48px);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; accent-color: var(--doom); }
+body {
+  min-height: 100svh;
+  background: var(--void);
+  color: var(--steel);
+  font-family: var(--font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+::selection { background: var(--gold); color: var(--on-gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+a { color: inherit; }
+
+/* ---------- Ground: green night at the top, gold glow at the bottom ---------- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, var(--night) 0, rgb(var(--night-rgb) / 0.6) 14%, rgb(var(--night-rgb) / 0) 42%),
+    linear-gradient(to top, rgb(var(--ember-rgb) / 0.75) 0, rgb(var(--ember-rgb) / 0.3) 16%, rgb(var(--ember-rgb) / 0) 40%),
+    radial-gradient(60% 50% at 50% 42%, rgb(var(--doom-rgb) / 0.10) 0%, rgb(var(--doom-rgb) / 0) 100%),
+    radial-gradient(50% 45% at 0% 0%, rgb(var(--doom-rgb) / 0.18) 0%, rgb(var(--doom-rgb) / 0) 100%),
+    radial-gradient(50% 45% at 100% 100%, rgb(var(--gold-rgb) / 0.14) 0%, rgb(var(--gold-rgb) / 0) 100%),
+    var(--void);
+  transition: background 600ms ease;
+}
+body.is-open::before {
+  background:
+    linear-gradient(to bottom, #0d3a1d 0, rgb(13 58 29 / 0.6) 18%, rgb(13 58 29 / 0) 50%),
+    linear-gradient(to top, rgb(var(--ember-rgb) / 0.8) 0, rgb(var(--ember-rgb) / 0) 40%),
+    radial-gradient(70% 60% at 50% 40%, rgb(var(--doom-rgb) / 0.28) 0%, rgb(var(--doom-rgb) / 0) 100%),
+    var(--void);
+}
+
+/* Drifting green sparks (Doom's magic) */
+#sparks { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
+/* ---------- The gold line ----------
+   Underlines the wordmark on load, then draws itself down the page as
+   you scroll, underlining each section title. Built in JS from where
+   the headings sit. */
+.trail { position: absolute; top: 0; left: 0; z-index: 0; overflow: visible; pointer-events: none; }
+.trail-path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: clamp(6px, 0.9vw, 11px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px rgb(var(--gold-rgb) / 0.45));
+}
+body.is-open .trail-path { stroke: var(--doom); filter: drop-shadow(0 0 12px rgb(var(--doom-rgb) / 0.6)); }
+
+main { position: relative; z-index: 1; width: min(100% - 2 * var(--gutter), 1100px); margin-inline: auto; }
+
+/* ---------- Hero ---------- */
+.hero {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(22px, 4vh, 40px);
+  text-align: center;
+  padding-block: 8vh 12vh;
+}
+.kicker {
+  font-size: clamp(13px, 1.4vw, 16px);
+  font-weight: 700;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--steel-dim);
+  padding-left: 0.42em; /* balance the tracking */
+}
+.wordmark { width: clamp(300px, 86vw, 980px); line-height: 0; margin-bottom: clamp(10px, 2.5vh, 26px); }
+.wordmark svg { width: 100%; height: auto; overflow: visible; }
+.wm-text {
+  font-family: var(--font);
+  font-weight: 900;
+  font-size: 200px;
+  letter-spacing: -6px;
+  fill: url(#steelFill);
+  stroke: var(--doom);
+  stroke-width: 2.5px;
+  paint-order: stroke;
+  stroke-dasharray: 3000;
+  stroke-dashoffset: 3000;
+  fill-opacity: 0;
+  animation: draw 1.8s var(--ease-out) 0.15s forwards, fill 0.9s ease 1.2s forwards;
+}
+.wm-glow { fill: none; stroke: rgb(var(--doom-rgb) / 0.35); stroke-width: 14px; filter: blur(14px); font-family: var(--font); font-weight: 900; font-size: 200px; letter-spacing: -6px; opacity: 0; animation: fade 1.2s ease 1.4s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fill { to { fill-opacity: 1; } }
+@keyframes fade { to { opacity: 1; } }
+
+/* Status pill */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-size: clamp(17px, 2vw, 21px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: rgb(var(--gold-rgb) / 0.12);
+  border: 1.5px solid rgb(var(--gold-rgb) / 0.55);
+  color: var(--gold);
+}
+.status .dot { width: 11px; height: 11px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(var(--gold-rgb) / 0.6); } 70% { box-shadow: 0 0 0 12px rgb(var(--gold-rgb) / 0); } 100% { box-shadow: 0 0 0 0 rgb(var(--gold-rgb) / 0); } }
+.status.open { background: var(--doom); border-color: var(--doom); color: var(--on-doom); box-shadow: 0 0 40px rgb(var(--doom-rgb) / 0.55); }
+.status.open .dot { animation-name: pulse-green; }
+@keyframes pulse-green { 0% { box-shadow: 0 0 0 0 rgb(3 20 10 / 0.6); } 70% { box-shadow: 0 0 0 12px rgb(3 20 10 / 0); } 100% { box-shadow: 0 0 0 0 rgb(3 20 10 / 0); } }
+.status.error { background: var(--card); border-color: var(--line); color: var(--steel-dim); }
+
+/* Countdown */
+.countdown { display: flex; gap: clamp(10px, 2.4vw, 22px); }
+.unit {
+  min-width: clamp(64px, 11vw, 104px);
+  padding: 14px 6px 10px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+.unit b { display: block; font-size: clamp(28px, 5vw, 50px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--steel); font-variant-numeric: tabular-nums; }
+.unit span { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--steel-dim); }
+.release { color: var(--steel-dim); font-size: 15px; }
+
+.scroll-cue { margin-top: 2vh; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--steel-dim); animation: bob 2.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(6px); } }
+
+/* ---------- Pill buttons ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--doom);
+  color: var(--on-doom);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 180ms var(--ease-out), background-color 180ms ease, color 180ms ease;
+}
+.pill:active { transform: scale(0.97); }
+.pill.ghost { background: var(--card); color: var(--steel); border: 1.5px solid var(--line); }
+.pill.big { min-height: 64px; padding: 0 38px; font-size: 19px; box-shadow: 0 0 50px rgb(var(--doom-rgb) / 0.5); }
+@media (hover: hover) and (pointer: fine) {
+  .pill:hover { background: var(--gold); color: var(--on-gold); transform: translateY(-2px); }
+  .pill:hover:active { transform: translateY(-2px) scale(0.97); }
+}
+
+/* ---------- Sections ---------- */
+section.block {
+  min-height: 70svh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(44px, 8vh, 72px);
+  padding-block: 12vh;
+  text-align: center;
+}
+.section-title {
+  font-size: clamp(40px, 6.5vw, 78px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--steel);
+}
+
+/* Cinema card */
+.cinema {
+  width: min(100% - 16px, 620px);
+  display: grid;
+  gap: 22px;
+  justify-items: center;
+  padding: clamp(28px, 5vw, 44px);
+  border-radius: 32px;
+  background: linear-gradient(160deg, rgb(var(--doom-rgb) / 0.10), rgb(255 255 255 / 0.03) 55%, rgb(var(--gold-rgb) / 0.06));
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+.cinema h3 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -0.02em; }
+.cinema .detail { color: var(--steel-dim); font-size: 17px; max-width: 36ch; text-wrap: balance; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip { padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; background: rgb(var(--doom-rgb) / 0.15); color: var(--doom); border: 1px solid rgb(var(--doom-rgb) / 0.4); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.meta { color: var(--steel-dim); font-size: 14px; }
+
+/* History */
+.history { width: min(100%, 560px); display: grid; gap: 0; text-align: left; padding: 0; list-style: none; }
+.history li { display: grid; grid-template-columns: 14px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.history .h-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; background: var(--steel-dim); }
+.history .h-dot.open { background: var(--doom); box-shadow: 0 0 12px var(--doom); }
+.history .h-dot.closed { background: var(--gold); }
+.history b { font-weight: 700; }
+.history small { display: block; color: var(--steel-dim); font-size: 14px; }
+
+footer { position: relative; z-index: 1; display: grid; justify-items: center; gap: 10px; padding: 4vh var(--gutter) 40px; text-align: center; color: var(--steel-dim); font-size: 13px; }
+
+/* Confetti when presales open */
+.confetti { position: fixed; top: -20px; width: 10px; height: 16px; z-index: 20; pointer-events: none; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0.2; } }
+
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .reveal { opacity: 1; transform: none; }
+}
 </style>
 </head>
 <body>
+<canvas id="sparks" aria-hidden="true"></canvas>
+<svg class="trail" aria-hidden="true" focusable="false"><path class="trail-path"/></svg>
+
 <main>
-  <h1>Avengers: Doomsday</h1>
-  <p class="sub" id="release">Loading…</p>
-  <div class="hero" id="hero"><div class="big">…</div><div class="meta" id="countdown"></div><div id="buy"></div></div>
-  <div id="sites"></div>
-  <div class="bar">
-    <span id="checked"></span>
-    <button id="notify">🔔 Alert me in this tab</button>
-  </div>
-  <h2>History</h2>
-  <div class="hist" id="history"></div>
+  <section class="hero">
+    <p class="kicker">Avengers</p>
+    <h1 class="wordmark">
+      <svg viewBox="0 0 1000 200" role="img" aria-label="Avengers: Doomsday">
+        <defs>
+          <linearGradient id="steelFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f4f8f6"/>
+            <stop offset="0.48" stop-color="#b9c4bf"/>
+            <stop offset="0.52" stop-color="#7f8d87"/>
+            <stop offset="1" stop-color="#d6dfdb"/>
+          </linearGradient>
+        </defs>
+        <text class="wm-glow" x="500" y="168" text-anchor="middle" textLength="980" lengthAdjust="spacingAndGlyphs">DOOMSDAY</text>
+        <text class="wm-text" x="500" y="168" text-anchor="middle" textLength="980" lengthAdjust="spacingAndGlyphs">DOOMSDAY</text>
+      </svg>
+    </h1>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Checking…</span></div>
+    <div id="buy"></div>
+    <div class="countdown" id="countdown" aria-label="Time until release">
+      <div class="unit"><b id="cd-d">–</b><span>Days</span></div>
+      <div class="unit"><b id="cd-h">–</b><span>Hours</span></div>
+      <div class="unit"><b id="cd-m">–</b><span>Min</span></div>
+      <div class="unit"><b id="cd-s">–</b><span>Sec</span></div>
+    </div>
+    <p class="release" id="release"></p>
+    <p class="scroll-cue">Scroll ↓</p>
+  </section>
+
+  <section class="block reveal">
+    <h2 class="section-title" data-trail>Where to buy</h2>
+    <div class="cinema" id="cinema">
+      <h3>CinemaPlus</h3>
+      <p class="detail">Loading…</p>
+    </div>
+  </section>
+
+  <section class="block reveal">
+    <h2 class="section-title" data-trail>History</h2>
+    <ul class="history" id="history"></ul>
+  </section>
 </main>
+
+<footer>
+  <span id="checked"></span>
+  <span>Checks cinemastercard.az every 5 minutes · Unofficial fan tracker</span>
+</footer>
+
 <script>
-const COLORS = { open:"var(--open)", closed:"var(--closed)", maybe:"var(--maybe)", error:"var(--error)" };
-const LABELS = { open:"Open", closed:"Not yet", maybe:"Check site", error:"Couldn't check", missing:"Page gone" };
+const LABELS = { open:"Presales are OPEN", closed:"Presales not open yet", maybe:"Page changed — check the site", error:"Couldn't reach the site" };
+const SHORT  = { open:"Open", closed:"Not yet", maybe:"Check site", error:"Couldn't check" };
+const RELEASE = new Date("2026-12-17T00:00:00+04:00"); // Baku time
 let lastAnyOpen = null, alerts = false;
 
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ago = (iso) => {
   const s = Math.round((Date.now() - new Date(iso)) / 1000);
   if (s < 60) return s + "s ago"; if (s < 3600) return Math.round(s/60) + " min ago";
   if (s < 86400) return Math.round(s/3600) + " h ago"; return Math.round(s/86400) + " d ago";
 };
-const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtDate = (d) => { const [dd, mm] = d.split("."); return new Date(2026, mm - 1, dd).toLocaleDateString(undefined, { day:"numeric", month:"short" }); };
 
+/* ---------- Countdown ---------- */
+function tick() {
+  let ms = Math.max(0, RELEASE - Date.now());
+  const d = Math.floor(ms / 864e5); ms -= d * 864e5;
+  const h = Math.floor(ms / 36e5);  ms -= h * 36e5;
+  const m = Math.floor(ms / 6e4);   ms -= m * 6e4;
+  const s = Math.floor(ms / 1e3);
+  const pad = (n) => String(n).padStart(2, "0");
+  document.getElementById("cd-d").textContent = d;
+  document.getElementById("cd-h").textContent = pad(h);
+  document.getElementById("cd-m").textContent = pad(m);
+  document.getElementById("cd-s").textContent = pad(s);
+}
+tick(); setInterval(tick, 1000);
+document.getElementById("release").textContent =
+  "In cinemas " + RELEASE.toLocaleDateString(undefined, { weekday:"long", day:"numeric", month:"long", year:"numeric", timeZone:"Asia/Baku" });
+
+/* ---------- Render status ---------- */
 function render(d) {
+  const s = Object.values(d.sites)[0];
+  const state = d.anyOpen ? "open" : s.state;
+  document.body.classList.toggle("is-open", d.anyOpen);
   document.title = (d.anyOpen ? "🟢 OPEN – " : "") + "Doomsday presales";
-  const rel = new Date(d.releaseDate + "T00:00:00");
-  const days = Math.ceil((rel - Date.now()) / 86400000);
-  document.getElementById("release").textContent =
-    "Releases " + rel.toLocaleDateString(undefined, { dateStyle: "long" }) + (days > 0 ? ` · ${days} day${days===1?"":"s"} to go` : "");
-  const hero = document.getElementById("hero");
-  hero.className = "hero " + (d.anyOpen ? "open" : "closed");
-  hero.querySelector(".big").textContent = d.anyOpen ? "🎟️ Presales are OPEN" : "Presales not open yet";
-  const firstOpen = Object.values(d.sites).map(s => s.firstOpenedAt).filter(Boolean).sort()[0];
-  document.getElementById("countdown").textContent = d.anyOpen && firstOpen ? "First seen open " + ago(firstOpen) : "Checked every 5 minutes";
 
-  document.getElementById("sites").innerHTML = Object.entries(d.sites).map(([name, s]) => {
-    let detail;
-    if (s.state === "error") detail = "Couldn't reach the site" + (s.httpStatus ? " (HTTP " + s.httpStatus + ")" : "") + " — will retry";
-    else if (s.note) detail = esc(s.note);
-    else detail = s.sessions
-      ? `${s.sessions} sessions on sale · ${s.dates.map(esc).join(", ")}`
-      : "No sessions listed yet" + (s.closedMarker ? " (site marks it as no presale)" : "");
-    return `
-    <div class="card">
-      <span class="dot" style="background:${COLORS[s.state]}"></span>
-      <div class="grow">
-        <div class="name">${esc(name)}</div>
-        <div class="meta">${detail} · since ${ago(s.since)}</div>
-      </div>
-      <span class="pill" style="background:${COLORS[s.state]}">${LABELS[s.state]}</span>
-      <a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">Open ↗</a>
-    </div>`; }).join("");
-  const openSite = Object.values(d.sites).find(s => s.state === "open");
-  document.getElementById("buy").innerHTML = openSite
-    ? `<a class="buy" href="${esc(openSite.url)}" target="_blank" rel="noopener">Buy tickets ↗</a>` : "";
+  const pill = document.getElementById("status");
+  pill.className = "status " + state;
+  document.getElementById("statusText").textContent = LABELS[state];
+
+  document.getElementById("buy").innerHTML = d.anyOpen
+    ? `<a class="pill big" href="${esc(s.url)}" target="_blank" rel="noopener">🎟️ Buy tickets</a>` : "";
+
+  let detail;
+  if (s.state === "open") detail = `${s.sessions} sessions on sale`;
+  else if (s.state === "error") detail = "Couldn't reach the site on the last check. Trying again in 5 minutes.";
+  else if (s.note) detail = esc(s.note);
+  else detail = "No sessions listed yet" + (s.closedMarker ? " — the site still marks Doomsday as no presale." : ".");
+  const chips = s.state === "open" && s.dates?.length
+    ? `<div class="chips">${s.dates.map(x => `<span class="chip">${esc(fmtDate(x))}</span>`).join("")}</div>` : "";
+  document.getElementById("cinema").innerHTML = `
+    <h3>CinemaPlus</h3>
+    <p class="detail">${detail}</p>
+    ${chips}
+    <div class="actions">
+      <a class="pill${s.state === "open" ? "" : " ghost"}" href="${esc(s.url)}" target="_blank" rel="noopener">Open cinemastercard.az ↗</a>
+      <button class="pill ghost" id="notify" type="button">${alerts ? "🔔 Alerts on" : "🔔 Alert me in this tab"}</button>
+    </div>
+    <p class="meta">Status since ${ago(s.since)}</p>`;
+  document.getElementById("notify").onclick = enableAlerts;
 
   document.getElementById("checked").textContent = "Last checked " + ago(d.checkedAt);
-  document.getElementById("history").innerHTML = (d.history || []).slice(0, 20).map(h =>
-    `<div>${new Date(h.at).toLocaleString()} — <b>${esc(h.site)}</b>: ${LABELS[h.from] ?? "—"} → ${LABELS[h.to]}</div>`).join("") || "<div>No changes yet.</div>";
+  document.getElementById("history").innerHTML = (d.history || []).slice(0, 12).map(h => `
+    <li><span class="h-dot ${esc(h.to)}"></span>
+      <div><b>${SHORT[h.to] ?? esc(h.to)}</b><small>${new Date(h.at).toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" })}</small></div></li>`).join("")
+    || "<li><span class='h-dot'></span><div><b>No changes yet</b></div></li>";
 
-  if (alerts && lastAnyOpen === false && d.anyOpen) {
-    new Notification("🎟️ Avengers: Doomsday presales are OPEN!", { body: "Go get your tickets." });
+  if (lastAnyOpen === false && d.anyOpen) {
+    confetti();
+    if (alerts) new Notification("🎟️ Avengers: Doomsday presales are OPEN!", { body: "Tickets are on sale at CinemaPlus." });
   }
+  if (lastAnyOpen === null && d.anyOpen) confetti();
   lastAnyOpen = d.anyOpen;
+  requestAnimationFrame(buildTrail);
+}
+
+async function enableAlerts() {
+  if (!("Notification" in window)) return alert("Your browser doesn't support notifications.");
+  if (await Notification.requestPermission() === "granted") {
+    alerts = true;
+    document.getElementById("notify").textContent = "🔔 Alerts on (keep this tab open)";
+  }
 }
 
 async function load() {
   try {
     const r = await fetch("status.json?t=" + Date.now(), { cache: "no-store" });
     render(await r.json());
-  } catch (e) {
-    document.getElementById("release").textContent = "No status yet — the first check hasn't run.";
+  } catch {
+    document.getElementById("statusText").textContent = "Waiting for the first check";
   }
 }
 
-document.getElementById("notify").onclick = async () => {
-  if (!("Notification" in window)) return alert("Your browser doesn't support notifications.");
-  if (await Notification.requestPermission() === "granted") {
-    alerts = true;
-    document.getElementById("notify").textContent = "🔔 Alerts on (keep this tab open)";
+/* ---------- Confetti (green + gold) ---------- */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const colors = ["#2fd06a", "#e2b24f", "#dfe6e3", "#0f5a2c"];
+  for (let i = 0; i < 120; i++) {
+    const c = document.createElement("i");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    c.style.animationDelay = Math.random() * 0.8 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 6000);
   }
-};
+}
+
+/* ---------- The line: underline the wordmark, then each section title ---------- */
+const trail = document.querySelector(".trail");
+const trailPath = document.querySelector(".trail-path");
+let trailLen = 0;
+function buildTrail() {
+  const doc = document.documentElement;
+  const W = doc.clientWidth, H = doc.scrollHeight;
+  trail.setAttribute("width", W); trail.setAttribute("height", H);
+  trail.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom + scrollY, cx: (r.left + r.right) / 2 }; };
+  const wm = box(document.querySelector(".wm-text"));
+  const u0 = { x: wm.l + 6, y: wm.b + 10 }, u1 = { x: wm.r - 6, y: wm.b + 4 };
+  let d = `M ${u0.x} ${u0.y} L ${u1.x} ${u1.y}`;
+  const firstLen = Math.hypot(u1.x - u0.x, u1.y - u0.y);
+  let x = u1.x, y = u1.y, flip = 1;
+  // the curves run down the outside of everything below the hero (titles, card, list)
+  let secL = Infinity, secR = -Infinity;
+  for (const t of document.querySelectorAll("[data-trail]"))
+    for (const el of t.parentElement.children) { const b = box(el); secL = Math.min(secL, b.l); secR = Math.max(secR, b.r); }
+  const edge = W < 600 ? 7 : 16;
+  for (const t of document.querySelectorAll("[data-trail]")) {
+    const tb = box(t);
+    const endX = flip > 0 ? tb.l - 10 : tb.r + 10;
+    const ty = tb.b + 12;
+    const sideX = flip > 0 ? Math.min(W - edge, Math.max(x, secR) + 40) : Math.max(edge, Math.min(x, secL) - 40);
+    const R = Math.min(70, Math.abs(sideX - x) / 2, (ty - y) / 3), dir = flip > 0 ? 1 : -1;
+    // out to the side, round the corner, straight down, round the corner, sweep under the title
+    d += ` L ${sideX - dir * R} ${y} Q ${sideX} ${y}, ${sideX} ${y + R}`;
+    d += ` L ${sideX} ${ty - R} Q ${sideX} ${ty}, ${sideX - dir * R} ${ty}`;
+    d += ` L ${endX} ${ty + 4}`;
+    x = endX; y = ty + 4; flip *= -1;
+  }
+  trailPath.setAttribute("d", d);
+  trailLen = trailPath.getTotalLength();
+  trailPath.style.strokeDasharray = trailLen;
+  trailPath.dataset.first = firstLen / trailLen;
+  drawTrail();
+}
+function drawTrail() {
+  if (!trailLen) return;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const p = max > 0 ? Math.min(1, scrollY / (max * 0.92)) : 1;
+  const first = +trailPath.dataset.first;
+  const shown = first + (1 - first) * p;
+  trailPath.style.strokeDashoffset = trailLen * (1 - shown);
+}
+addEventListener("scroll", drawTrail, { passive: true });
+addEventListener("resize", () => requestAnimationFrame(buildTrail));
+setTimeout(() => { trailPath.style.transition = "stroke-dashoffset 120ms linear"; }, 2500);
+
+/* ---------- Reveal sections on scroll ---------- */
+const io = new IntersectionObserver((es) => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.2 });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+/* ---------- Sparks: slow green embers drifting up ---------- */
+(() => {
+  const cv = document.getElementById("sparks"), ctx = cv.getContext("2d");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W, H, parts = [];
+  const resize = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  resize(); addEventListener("resize", resize);
+  const n = Math.round(Math.min(70, W / 18));
+  const spawn = (fresh) => ({ x: Math.random() * W, y: fresh ? Math.random() * H : H + 10, r: 0.6 + Math.random() * 2.2,
+    v: 0.15 + Math.random() * 0.55, w: Math.random() * Math.PI * 2, gold: Math.random() < 0.18, a: 0.25 + Math.random() * 0.6 });
+  for (let i = 0; i < n; i++) parts.push(spawn(true));
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    const boost = document.body.classList.contains("is-open") ? 2 : 1;
+    for (const p of parts) {
+      p.y -= p.v * boost; p.w += 0.012; p.x += Math.sin(p.w) * 0.25;
+      if (p.y < -10) Object.assign(p, spawn(false));
+      const fade = Math.min(1, p.y / (H * 0.35));
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.gold ? `rgba(226,178,79,${p.a * fade})` : `rgba(47,208,106,${p.a * fade})`;
+      ctx.shadowColor = p.gold ? "#e2b24f" : "#2fd06a"; ctx.shadowBlur = 8;
+      ctx.fill();
+    }
+    if (!reduce && !document.hidden) requestAnimationFrame(frame); else if (!reduce) setTimeout(frame, 1000);
+  }
+  frame();
+})();
 
 load();
 setInterval(load, 60000);
